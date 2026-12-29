@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="gpx-viewer sample" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Sample ridge walk</name></metadata>
+  <wpt lat="33.8450" lon="132.7700"><ele>120</ele><name>Start</name></wpt>
+  <wpt lat="33.8580" lon="132.7900"><ele>520</ele><name>Summit</name></wpt>
+  <trk>
+    <name>Sample ridge walk</name>
+    <trkseg>
+      <trkpt lat="33.8450" lon="132.7700"><ele>120</ele><time>2026-01-01T00:00:00Z</time></trkpt>
+      <trkpt lat="33.8480" lon="132.7740"><ele>210</ele><time>2026-01-01T00:20:00Z</time></trkpt>
+      <trkpt lat="33.8510" lon="132.7780"><ele>330</ele><time>2026-01-01T00:45:00Z</time></trkpt>
+      <trkpt lat="33.8540" lon="132.7820"><ele>430</ele><time>2026-01-01T01:10:00Z</time></trkpt>
+      <trkpt lat="33.8580" lon="132.7900"><ele>520</ele><time>2026-01-01T01:40:00Z</time></trkpt>
+      <trkpt lat="33.8560" lon="132.7960"><ele>410</ele><time>2026-01-01T02:05:00Z</time></trkpt>
+      <trkpt lat="33.8520" lon="132.8020"><ele>260</ele><time>2026-01-01T02:35:00Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

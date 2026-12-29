@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GPXファイルをブラウザ内で表示する小さな道具。地図、距離、累積標高、標高プロファイルを確認できます。">
+  <title>GPX Viewer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>GPX Viewer</h1>
+    <p>GPXファイルを、アップロードせずにブラウザで見る。</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="GPXファイルの読み込み">
+      <div id="drop-zone" role="button" tabindex="0" aria-label="GPXファイルを選択">
+        <strong>GPXファイルをここにドロップ</strong>
+        <span>またはクリックして選択</span>
+      </div>
+      <input id="file-input" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+      <div class="actions">
+        <button id="sample-button" type="button">サンプルGPXを表示</button>
+        <p id="status" role="status">まだGPXを読み込んでいません。</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="GPXの概要">
+      <h2 id="track-title">GPX</h2>
+      <div class="stats">
+        <div class="stat"><span>距離</span><strong id="stat-distance">—</strong></div>
+        <div class="stat"><span>累積標高（上り）</span><strong id="stat-gain">—</strong></div>
+        <div class="stat"><span>累積標高（下り）</span><strong id="stat-loss">—</strong></div>
+        <div class="stat"><span>時間</span><strong id="stat-duration">—</strong></div>
+        <div class="stat"><span>最高標高</span><strong id="stat-max">—</strong></div>
+        <div class="stat"><span>最低標高</span><strong id="stat-min">—</strong></div>
+        <div class="stat"><span>軌跡の点</span><strong id="stat-points">—</strong></div>
+        <div class="stat"><span>ウェイポイント</span><strong id="stat-waypoints">—</strong></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="地図">
+      <div id="map"></div>
+    </section>
+
+    <section class="panel" aria-label="標高プロファイル">
+      <h2>標高プロファイル</h2>
+      <div class="profile-wrap">
+        <canvas id="profile"></canvas>
+        <p id="profile-empty">標高付きのGPXを読み込むと、ここに表示します。</p>
+      </div>
+    </section>
+
+    <section class="panel note" aria-label="プライバシー">
+      <h2>プライバシー</h2>
+      <p>GPXファイルはサーバーへアップロードされません。解析はブラウザ内で行います。</p>
+      <p>ただし、地図タイルを取得するため、表示範囲はOpenStreetMapへ伝わります。自宅周辺など、表示範囲自体も知られたくない軌跡では注意してください。</p>
+    </section>
+  </main>
+
+  <footer>
+    GPX Viewer / MIT License / Map data © OpenStreetMap contributors
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
