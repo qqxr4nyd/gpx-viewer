@@ -238,9 +238,51 @@ if (typeof document !== 'undefined') {
   const playbackTime = $('playback-time');
 
   const map = L.map('map').setView([35.6812, 139.7671], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+
+  const gsiAttribution = '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>';
+  const baseLayers = {
+    'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }),
+    'OpenTopoMap（等高線・陰影）': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      maxNativeZoom: 17,
+      attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
+    }),
+    '地理院地図（標準）': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: gsiAttribution,
+    }),
+    '地理院地図（淡色）': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: gsiAttribution,
+    }),
+    '地理院空中写真': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
+      maxZoom: 18,
+      attribution: gsiAttribution,
+    }),
+  };
+
+  const overlayLayers = {
+    '陰影起伏図（地理院）': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      maxNativeZoom: 16,
+      opacity: 0.45,
+      attribution: gsiAttribution,
+    }),
+    '色別標高図（地理院）': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      maxNativeZoom: 15,
+      opacity: 0.55,
+      attribution: gsiAttribution,
+    }),
+  };
+
+  baseLayers.OpenStreetMap.addTo(map);
+  L.control.layers(baseLayers, overlayLayers, {
+    position: 'topright',
+    collapsed: false,
   }).addTo(map);
 
   let layerGroup = L.layerGroup().addTo(map);
