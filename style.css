@@ -135,6 +135,11 @@ h2 {
   overflow: hidden;
 }
 
+.leaflet-control-layers {
+  font: inherit;
+  font-size: 14px;
+}
+
 .playback {
   display: flex;
   flex-wrap: wrap;
