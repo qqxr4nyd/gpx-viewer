@@ -282,7 +282,7 @@ if (typeof document !== 'undefined') {
   baseLayers.OpenStreetMap.addTo(map);
   L.control.layers(baseLayers, overlayLayers, {
     position: 'topright',
-    collapsed: false,
+    collapsed: true,
   }).addTo(map);
 
   let layerGroup = L.layerGroup().addTo(map);
