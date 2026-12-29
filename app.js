@@ -58,6 +58,40 @@ function formatDuration(milliseconds) {
   return `${hours}時間${String(minutes).padStart(2, '0')}分`;
 }
 
+function interpolatePoint(a, b, time) {
+  if (!Number.isFinite(a.time) || !Number.isFinite(b.time) || b.time <= a.time) {
+    return { ...b };
+  }
+  const ratio = Math.min(1, Math.max(0, (time - a.time) / (b.time - a.time)));
+  return {
+    lat: a.lat + (b.lat - a.lat) * ratio,
+    lon: a.lon + (b.lon - a.lon) * ratio,
+    ele: Number.isFinite(a.ele) && Number.isFinite(b.ele)
+      ? a.ele + (b.ele - a.ele) * ratio
+      : NaN,
+    time,
+    name: '',
+  };
+}
+
+function segmentProgress(points, currentTime) {
+  const timed = points.filter((point) => Number.isFinite(point.time));
+  if (timed.length < 2 || currentTime < timed[0].time) return [];
+  if (currentTime >= timed[timed.length - 1].time) return timed;
+
+  const progress = [];
+  for (let i = 0; i < timed.length; i += 1) {
+    const point = timed[i];
+    if (point.time <= currentTime) {
+      progress.push(point);
+      continue;
+    }
+    progress.push(interpolatePoint(timed[i - 1], point, currentTime));
+    break;
+  }
+  return progress;
+}
+
 function childText(element, localName) {
   for (const child of element.children || []) {
     if (child.localName === localName) return child.textContent.trim();
@@ -185,6 +219,8 @@ if (typeof module !== 'undefined' && module.exports) {
     elevationTotals,
     formatDistance,
     formatDuration,
+    interpolatePoint,
+    segmentProgress,
   };
 }
 
@@ -196,16 +232,27 @@ if (typeof document !== 'undefined') {
   const title = $('track-title');
   const profileCanvas = $('profile');
   const profileEmpty = $('profile-empty');
+  const playButton = $('play-button');
+  const timeSlider = $('time-slider');
+  const speedSelect = $('speed-select');
+  const playbackTime = $('playback-time');
 
-  const map = L.map('map').setView([33.84, 132.77], 11);
+  const map = L.map('map').setView([35.6812, 139.7671], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
   let layerGroup = L.layerGroup().addTo(map);
+  let progressGroup = L.layerGroup().addTo(map);
   let hoverMarker = null;
   let currentProfile = [];
+  let currentParsed = null;
+  let playbackStart = NaN;
+  let playbackEnd = NaN;
+  let playbackCurrent = NaN;
+  let playbackFrame = null;
+  let lastFrameTime = null;
 
   function setStatus(message, isError = false) {
     status.textContent = message;
@@ -294,19 +341,137 @@ if (typeof document !== 'undefined') {
     profileCanvas._plot = { padding, width, maxDistance };
   }
 
+  function stopPlayback() {
+    if (playbackFrame !== null) cancelAnimationFrame(playbackFrame);
+    playbackFrame = null;
+    lastFrameTime = null;
+    playButton.textContent = '再生';
+  }
+
+  function formatClock(time) {
+    return new Intl.DateTimeFormat('ja-JP', {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(new Date(time));
+  }
+
+  function drawPlayback() {
+    progressGroup.clearLayers();
+    if (!currentParsed || !Number.isFinite(playbackCurrent)) return;
+
+    let head = null;
+    for (const segment of currentParsed.segments) {
+      const progress = segmentProgress(segment.points, playbackCurrent);
+      if (progress.length === 0) continue;
+      const latLngs = progress.map((point) => [point.lat, point.lon]);
+      if (latLngs.length > 1) {
+        L.polyline(latLngs, {
+          color: segment.type === 'route' ? '#2563eb' : '#d9480f',
+          weight: 5,
+          opacity: 0.95,
+        }).addTo(progressGroup);
+      }
+      head = progress[progress.length - 1];
+    }
+
+    if (head && playbackCurrent < playbackEnd) {
+      L.circleMarker([head.lat, head.lon], {
+        radius: 7,
+        color: '#111827',
+        fillColor: '#facc15',
+        fillOpacity: 1,
+      }).addTo(progressGroup);
+    }
+
+    const elapsed = playbackCurrent - playbackStart;
+    const total = playbackEnd - playbackStart;
+    timeSlider.value = total > 0 ? String(Math.round(elapsed / total * 1000)) : '1000';
+    playbackTime.textContent = `${formatDuration(elapsed)} / ${formatDuration(total)}（${formatClock(playbackCurrent)}）`;
+  }
+
+  function setupPlayback(parsed) {
+    stopPlayback();
+    currentParsed = parsed;
+    const times = parsed.segments
+      .flatMap((segment) => segment.points)
+      .map((point) => point.time)
+      .filter(Number.isFinite);
+
+    if (times.length < 2 || Math.max(...times) <= Math.min(...times)) {
+      playbackStart = NaN;
+      playbackEnd = NaN;
+      playbackCurrent = NaN;
+      playButton.disabled = true;
+      timeSlider.disabled = true;
+      speedSelect.disabled = true;
+      timeSlider.value = '1000';
+      playbackTime.textContent = '時刻のあるGPXで再生できます';
+      progressGroup.clearLayers();
+      return;
+    }
+
+    playbackStart = Math.min(...times);
+    playbackEnd = Math.max(...times);
+    playbackCurrent = playbackEnd;
+    playButton.disabled = false;
+    timeSlider.disabled = false;
+    speedSelect.disabled = false;
+    drawPlayback();
+  }
+
+  function playbackStep(frameTime) {
+    if (lastFrameTime === null) lastFrameTime = frameTime;
+    const delta = frameTime - lastFrameTime;
+    lastFrameTime = frameTime;
+    playbackCurrent += delta * Number(speedSelect.value);
+
+    if (playbackCurrent >= playbackEnd) {
+      playbackCurrent = playbackEnd;
+      drawPlayback();
+      stopPlayback();
+      return;
+    }
+
+    drawPlayback();
+    playbackFrame = requestAnimationFrame(playbackStep);
+  }
+
+  playButton.addEventListener('click', () => {
+    if (playbackFrame !== null) {
+      stopPlayback();
+      return;
+    }
+    if (playbackCurrent >= playbackEnd) playbackCurrent = playbackStart;
+    playButton.textContent = '一時停止';
+    lastFrameTime = null;
+    playbackFrame = requestAnimationFrame(playbackStep);
+  });
+
+  timeSlider.addEventListener('input', () => {
+    stopPlayback();
+    const ratio = Number(timeSlider.value) / 1000;
+    playbackCurrent = playbackStart + (playbackEnd - playbackStart) * ratio;
+    drawPlayback();
+  });
+
   function showParsed(parsed, sourceName) {
     const summary = summarize(parsed);
     layerGroup.clearLayers();
     hoverMarker = null;
 
     const bounds = [];
+    const hasTime = parsed.segments.some((segment) =>
+      segment.points.filter((point) => Number.isFinite(point.time)).length >= 2);
     for (const segment of parsed.segments) {
       const latLngs = segment.points.map((p) => [p.lat, p.lon]);
       bounds.push(...latLngs);
       L.polyline(latLngs, {
         color: segment.type === 'route' ? '#2563eb' : '#d9480f',
         weight: 4,
-        opacity: 0.9,
+        opacity: hasTime ? 0.28 : 0.9,
       }).addTo(layerGroup);
 
       if (latLngs.length > 0) {
@@ -333,6 +498,7 @@ if (typeof document !== 'undefined') {
 
     title.textContent = parsed.title || sourceName || 'GPX';
     setStats(summary, parsed);
+    setupPlayback(parsed);
     drawProfile(summary.profile);
     setStatus(`${sourceName || 'GPX'} を表示しています。ファイルはブラウザ内だけで処理しました。`);
   }

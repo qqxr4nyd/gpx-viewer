@@ -135,6 +135,46 @@ h2 {
   overflow: hidden;
 }
 
+.playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.playback input[type="range"] {
+  flex: 1 1 260px;
+  accent-color: #16794c;
+}
+
+.playback button:disabled {
+  border-color: #aab5ad;
+  background: #aab5ad;
+  cursor: not-allowed;
+}
+
+.speed-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #40514a;
+}
+
+.speed-label select {
+  padding: 7px 8px;
+  border: 1px solid #b9c4bc;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+#playback-time {
+  min-width: 190px;
+  color: #40514a;
+  font-variant-numeric: tabular-nums;
+}
+
 .profile-wrap {
   position: relative;
 }
